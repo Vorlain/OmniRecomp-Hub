@@ -83,6 +83,12 @@ def launch_gui():
             return
         status_var.set(f"Opened: {script.name}")
         old_argv = sys.argv[:]
+        _OrigTk = tk.Tk
+        def _ChildToplevel(*a, **kw):
+            win = tk.Toplevel()
+            win.mainloop = lambda: None
+            return win
+        tk.Tk = _ChildToplevel
         try:
             sys.argv = [str(script)] + extra_args
             runpy.run_path(str(script), run_name="__main__")
@@ -91,6 +97,7 @@ def launch_gui():
         except Exception as exc:
             messagebox.showerror("Studio Error", f"Error running {script.name}:\n{exc}")
         finally:
+            tk.Tk = _OrigTk
             sys.argv = old_argv
 
     def quick_auto_recomp():
@@ -145,6 +152,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
