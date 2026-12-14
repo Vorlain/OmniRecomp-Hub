@@ -168,6 +168,11 @@ def main():
     if len(sys.argv) == 1:
         launch_gui()
         return
+    if sys.argv[1].endswith('.py') and Path(sys.argv[1]).exists():
+        target_script = sys.argv[1]
+        sys.argv = sys.argv[1:]
+        runpy.run_path(target_script, run_name='__main__')
+        return
     parser = argparse.ArgumentParser(description="OmniRecomp All-in-One Cross-Platform CLI Router")
     parser.add_argument("--input", "-i", required=True)
     parser.add_argument("--out", "-o", required=True)
@@ -186,3 +191,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
