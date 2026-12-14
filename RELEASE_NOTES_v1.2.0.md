@@ -1,6 +1,6 @@
-## OmniRecomp-Hub v1.2.0
+## OmniRecomp-Hub v1.2.0 — All-in-One Cross-Platform Suite
 
-* **Selectable Trace-Feedback Auto-Healer (auto_heal_recomp.py):** Choose Off (0 Passes), 1 Pass, 3 Passes, or 5 Passes (plus Auto-Heal Existing Project Folder) to automatically synthesize HLE stubs and recompile via CMake.
-* **Human-Readable C++20 Code & Guest Execution Runtimes:** Clean structured C++20 code wired into GuestMemoryBus and *GuestRuntime loops across all 35+ platforms.
-* **Auto-Generated HOW_TO_PLAY.txt & Build_And_Run.bat / .sh:** Every output project includes controls/hotkeys docs and one-click build scripts.
-* **Self-Contained Cross-Platform Package:** Includes OmniRecompLauncher.exe, OmniRecomp.app + Setup_Mac.command (0755 UNIX permissions), and launch_omni_recomp.sh.
+* **Zero-Setup Self-Bootstrapping macOS App (OmniRecomp.app):** Automatically provisions a portable standalone Python 3.11 + Tcl/Tk runtime (Apple Silicon rm64 & Intel x86_64) on first launch—no Homebrew, admin password, or manual Python installer required.
+* **Standalone Windows Launcher (OmniRecompLauncher.exe):** Self-contained single-file GUI with all 5 suites embedded and selectable **Auto-Heal** (Off / 1 / 3 / 5 passes).
+* **Human-Readable C++20 Code & Guest Execution Runtimes Across All 35+ Platforms:** Clean C++20 translation units wired into GuestMemoryBus and *GuestRuntime loops across PlayStation, Xbox, Nintendo, Sega, and Arcade/Win9x.
+* **Auto-Generated HOW_TO_PLAY.txt & One-Click Build_And_Run.bat / .sh:** Every recompiled game folder includes controls/hotkeys docs and one-click build-and-run scripts.

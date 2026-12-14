@@ -3,30 +3,45 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PAT
 APP_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$APP_DIR"
 
+RUNTIME_DIR="$HOME/Library/Application Support/OmniRecomp/python"
 LOG_FILE="$HOME/Library/Logs/OmniRecomp.log"
-mkdir -p "$(dirname "$LOG_FILE")"
+mkdir -p "$HOME/Library/Application Support/OmniRecomp" "$(dirname "$LOG_FILE")"
 
 chmod +x "$APP_DIR"/*.command "$APP_DIR"/*.sh "$APP_DIR"/toolkits/*/*.command "$APP_DIR"/toolkits/*/*.sh 2>/dev/null || true
 
-# Find best Python 3 with working tkinter support
-PY_BIN=""
-for cand in /opt/homebrew/bin/python3 /usr/local/bin/python3 "$(command -v python3 2>/dev/null)"; do
-    if [ -x "$cand" ] && "$cand" -c "import tkinter" >/dev/null 2>&1; then
-        PY_BIN="$cand"
-        break
-    fi
-done
+find_python() {
+    for cand in "$RUNTIME_DIR/bin/python3" /opt/homebrew/bin/python3 /usr/local/bin/python3 "$(command -v python3 2>/dev/null)"; do
+        if [ -x "$cand" ] && "$cand" -c "import tkinter" >/dev/null 2>&1; then
+            echo "$cand"
+            return 0
+        fi
+    done
+    return 1
+}
+
+PY_BIN="$(find_python || true)"
 
 if [ -z "$PY_BIN" ]; then
-    osascript -e 'display dialog "OmniRecomp requires Python 3 with Tkinter (python-tk).\n\nClick OK to automatically install it via Homebrew in Terminal." buttons {"Cancel", "OK"} default button "OK" with title "OmniRecomp macOS Setup"' >/dev/null 2>&1
-    if [ $? -eq 0 ]; then
-        open -a Terminal "$APP_DIR/Setup_Mac.command"
+    osascript -e 'display notification "Installing portable Python + Tcl/Tk runtime (first launch only)..." with title "OmniRecomp Studio"' >/dev/null 2>&1 || true
+    ARCH="$(uname -m)"
+    if [ "$ARCH" = "arm64" ]; then
+        PY_URL="https://github.com"
+    else
+        PY_URL="https://github.com"
     fi
+    TMP_TAR="/tmp/omnirecomp_py.tar.gz"
+    curl -fsSL "$PY_URL" -o "$TMP_TAR" >>"$LOG_FILE" 2>&1 && tar -xzf "$TMP_TAR" -C "$HOME/Library/Application Support/OmniRecomp" >>"$LOG_FILE" 2>&1
+    rm -f "$TMP_TAR"
+    PY_BIN="$(find_python || true)"
+fi
+
+if [ -z "$PY_BIN" ]; then
+    osascript -e 'display dialog "Automatic runtime setup failed. Check ~/Library/Logs/OmniRecomp.log or run Setup_Mac.command." buttons {"OK"} default button "OK" with title "OmniRecomp Setup Error"' >/dev/null 2>&1 || true
     exit 1
 fi
 
 "$PY_BIN" "$APP_DIR/omni_recomp.py" "$@" >"$LOG_FILE" 2>&1 || {
     ERR_MSG=$(tail -n 8 "$LOG_FILE" | tr '"' "'")
-    osascript -e "display dialog \"OmniRecomp encountered a startup error:\n\n$ERR_MSG\n\nFull log: $LOG_FILE\" buttons {\"OK\"} default button \"OK\" with title \"OmniRecomp Error\"" >/dev/null 2>&1
+    osascript -e "display dialog \"OmniRecomp startup error:\n\n$ERR_MSG\" buttons {\"OK\"} default button \"OK\" with title \"OmniRecomp Error\"" >/dev/null 2>&1 || true
     exit 1
 }
