@@ -41,7 +41,7 @@ struct NintendoNetplayConfig {
     uint16_t wii_wfc_udp_port = 11455;
     uint16_t switch_ldn_udp_port = 11452;
     std::array<uint8_t, 6> virtual_mac{0x00, 0x09, 0xBF, 0x12, 0x34, 0x56};
-    void log_connection(const char* platform) const { if (enabled) std::printf("[NINTENDO NETPLAY] %s online bridge active (Wiimmfi=%s | Pretendo=%s)\n", platform, wiimmfi_host, pretendo_account_host); }
+    void log_connection(const char* platform) const { if (enabled) std::printf("[NINTENDO NETPLAY] %s online bridge active (Wiimmfi=%s | Pretendo=%s)\n", platform, wiimmfi_host, pretendo_host); }
 };
 
 // Cross-platform non-blocking UDP tunnel for GameCube BBA, DS NiFi, & Wii WFC
@@ -116,4 +116,5 @@ public:
         return recvd > 0 ? static_cast<size_t>(recvd) : 0;
     }
 };
+
 
