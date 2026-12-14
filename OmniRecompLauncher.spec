@@ -5,7 +5,7 @@ a = Analysis(
     ['omni_recomp.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[('toolkits', 'toolkits')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

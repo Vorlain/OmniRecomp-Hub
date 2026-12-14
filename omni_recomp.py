@@ -1,24 +1,21 @@
 ﻿#!/usr/bin/env python3
 import argparse
-import shutil
-import subprocess
+import runpy
 import sys
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-def get_app_root() -> Path:
+def get_bundle_root() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        meipass = Path(sys._MEIPASS)
+        if (meipass / "toolkits").exists():
+            return meipass
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent
 
-def get_python_bin() -> str:
-    if not getattr(sys, "frozen", False):
-        return sys.executable
-    py = shutil.which("python") or shutil.which("python3")
-    return py if py else "python"
-
-ROOT = get_app_root()
+ROOT = get_bundle_root()
 TK = ROOT / "toolkits"
 
 def resolve_suite(rel_subpath: str, fallback_abs: str) -> Path:
@@ -71,22 +68,27 @@ def launch_gui():
     root.title("OmniRecomp Hub — All-in-One Cross-Platform Static Recompilation Suite")
     root.geometry("680x440")
 
+    default_out = Path.home() / "OmniRecomp_Output"
     in_var = tk.StringVar()
-    out_var = tk.StringVar(value=str(ROOT / "_local_tests" / "omni_recomp_out"))
+    out_var = tk.StringVar(value=str(default_out))
     build_var = tk.BooleanVar(value=True)
-    status_var = tk.StringVar(value=f"Root: {ROOT}")
+    status_var = tk.StringVar(value=f"Ready ({len(STUDIOS)} Suites Bundled)")
 
-    def spawn_script(script: Path, extra_args: list[str]):
+    def run_in_process(script: Path, extra_args: list[str]):
         if not script.exists():
-            messagebox.showerror("Missing Studio Script", f"Could not locate:\n{script}\n\nMake sure the 'toolkits' folder is next to OmniRecompLauncher.exe.")
+            messagebox.showerror("Missing Studio Script", f"Could not locate:\n{script}")
             return
-        py_bin = get_python_bin()
-        cmd = [py_bin, str(script)] + extra_args
-        status_var.set(f"Launching: {script.name}...")
+        status_var.set(f"Opened: {script.name}")
+        old_argv = sys.argv[:]
         try:
-            subprocess.Popen(cmd, cwd=str(script.parent))
+            sys.argv = [str(script)] + extra_args
+            runpy.run_path(str(script), run_name="__main__")
+        except SystemExit:
+            pass
         except Exception as exc:
-            messagebox.showerror("Launch Failed", f"Failed to run:\n{' '.join(cmd)}\n\nError: {exc}")
+            messagebox.showerror("Studio Error", f"Error running {script.name}:\n{exc}")
+        finally:
+            sys.argv = old_argv
 
     def quick_auto_recomp():
         p = filedialog.askopenfilename(title="Select Any Console ROM, ISO, Package, or Win98 EXE")
@@ -98,7 +100,8 @@ def launch_gui():
         args = ["-i", str(target), "-o", out_var.get()]
         if build_var.get():
             args.append("--build")
-        spawn_script(router, args)
+        run_in_process(router, args)
+        messagebox.showinfo("Auto-Recompilation Complete", f"Processed {target.name}!\nOutput saved to:\n{out_var.get()}")
 
     tk.Label(root, text="Quick Auto-Detect Any Game (35+ Consoles, Handhelds, Arcade & Win95/98):", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(12, 2))
     f_top = tk.Frame(root)
@@ -114,7 +117,7 @@ def launch_gui():
 
     tk.Label(root, text="Or Open a Dedicated Console Family Studio:", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(6, 4))
     for label, script, color in STUDIOS:
-        tk.Button(root, text=label, command=lambda s=script: spawn_script(s, []), height=2, bg=color, fg="white").pack(fill="x", padx=16, pady=3)
+        tk.Button(root, text=label, command=lambda s=script: run_in_process(s, []), height=2, bg=color, fg="white").pack(fill="x", padx=16, pady=3)
 
     tk.Label(root, textvariable=status_var, fg="#475569", anchor="w").pack(fill="x", padx=16, pady=(6, 4))
     root.mainloop()
@@ -132,10 +135,8 @@ def main():
     target = Path(args.input).resolve()
     router = detect_family_router(target)
     print(f"[OMNIRECOMP] Auto-routed {target.name} -> {router}")
-    cmd = [get_python_bin(), str(router), "-i", str(target), "-o", args.out]
-    if args.build:
-        cmd.append("--build")
-    sys.exit(subprocess.run(cmd, cwd=str(router.parent)).returncode)
+    sys.argv = [str(router), "-i", str(target), "-o", args.out] + (["--build"] if args.build else [])
+    runpy.run_path(str(router), run_name="__main__")
 
 if __name__ == "__main__":
     main()

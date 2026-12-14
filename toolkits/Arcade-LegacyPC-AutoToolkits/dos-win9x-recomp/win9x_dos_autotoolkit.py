@@ -88,7 +88,41 @@ int main(int argc, char** argv) {
 }
 """
 
+def launch_win9x_gui():
+    import tkinter as tk
+    from tkinter import filedialog, messagebox
+    root = tk.Tk()
+    root.title("Win95/98/DOS & Arcade Studio (Win11 + XInput/DualSense Bridge)")
+    root.geometry("580x220")
+    in_v, out_v, b_v = tk.StringVar(), tk.StringVar(value=str(Path.home() / "Win9x_Recomp_Out")), tk.BooleanVar(value=True)
+    def pick_in():
+        p = filedialog.askopenfilename(title="Select Win95/98 EXE or Folder (e.g. MIB.exe)")
+        if p: in_v.set(p)
+    def pick_out():
+        p = filedialog.askdirectory(title="Select Output Directory")
+        if p: out_v.set(p)
+    def run_now():
+        if not in_v.get():
+            messagebox.showerror("Missing File", "Select a Win95/98 .exe first.")
+            return
+        sys.argv = [__file__, "-i", in_v.get(), "-o", out_v.get()] + (["--build"] if b_v.get() else [])
+        main()
+        messagebox.showinfo("Done", f"Win9x -> Win11 + Controller project created at:\n{out_v.get()}")
+    tk.Label(root, text="Win95/98 Game Executable (e.g. MIB.exe):").pack(anchor="w", padx=12, pady=(10, 0))
+    f1 = tk.Frame(root); f1.pack(fill="x", padx=12)
+    tk.Entry(f1, textvariable=in_v).pack(side="left", fill="x", expand=True)
+    tk.Button(f1, text="Browse", command=pick_in).pack(side="right", padx=(6, 0))
+    tk.Label(root, text="Output Windows 11 + Controller Folder:").pack(anchor="w", padx=12, pady=(8, 0))
+    f2 = tk.Frame(root); f2.pack(fill="x", padx=12)
+    tk.Entry(f2, textvariable=out_v).pack(side="left", fill="x", expand=True)
+    tk.Button(f2, text="Browse", command=pick_out).pack(side="right", padx=(6, 0))
+    tk.Checkbutton(root, text="Auto-Build CMake Wrapper", variable=b_v).pack(anchor="w", padx=12, pady=4)
+    tk.Button(root, text="Build Win11 + Controller Launcher", command=run_now, bg="#7c3aed", fg="white", height=2).pack(fill="x", padx=12, pady=8)
+    root.mainloop()
 def main():
+    if len(sys.argv) == 1:
+        launch_win9x_gui()
+        return
     parser = argparse.ArgumentParser(description="DOS & Win95/98/XP (32-bit x86 PE) -> Windows 11 + Controller Re-Linker")
     parser.add_argument("--input", "-i", required=True, help="Path to Win98 .exe (e.g. MIB.exe) or game folder")
     parser.add_argument("--out", "-o", required=True, help="Output Windows 11 recompilation/wrapper project directory")
@@ -156,3 +190,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
