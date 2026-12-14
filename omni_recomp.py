@@ -1,13 +1,12 @@
 ﻿#!/usr/bin/env python3
 import argparse
-from emit_user_bundle import emit_user_bundle
-import runpy
-import sys
+import collections, hashlib, json, re, runpy, shutil, struct, sys
 import tkinter as tk
 import tkinter.ttk as ttk
-import collections, hashlib, json, re, shutil, struct
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox
+from emit_user_bundle import emit_user_bundle
+from auto_heal_recomp import auto_heal_project
 
 def get_bundle_root() -> Path:
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
@@ -42,6 +41,13 @@ STUDIOS = [
                    r"D:\Arcade-LegacyPC-AutoToolkits\dos-win9x-recomp\win9x_dos_autotoolkit.py"), "#7c3aed"),
 ]
 
+HEAL_CHOICES = {
+    "Off (0 Passes)": 0,
+    "1 Pass": 1,
+    "3 Passes": 3,
+    "5 Passes": 5,
+}
+
 def detect_family_router(target: Path) -> Path:
     ext = target.suffix.lower()
     if ext in (".vpk", ".pkg", ".pbp", ".cso"):
@@ -69,12 +75,13 @@ def detect_family_router(target: Path) -> Path:
 def launch_gui():
     root = tk.Tk()
     root.title("OmniRecomp Hub — All-in-One Cross-Platform Static Recompilation Suite")
-    root.geometry("680x440")
+    root.geometry("710x475")
 
     default_out = Path.home() / "OmniRecomp_Output"
     in_var = tk.StringVar()
     out_var = tk.StringVar(value=str(default_out))
     build_var = tk.BooleanVar(value=True)
+    heal_var = tk.StringVar(value="3 Passes")
     status_var = tk.StringVar(value=f"Ready ({len(STUDIOS)} Suites Bundled)")
 
     def run_in_process(script: Path, extra_args: list[str]):
@@ -107,12 +114,30 @@ def launch_gui():
         in_var.set(p)
         target = Path(p).resolve()
         router = detect_family_router(target)
-        args = ["-i", str(target), "-o", out_var.get()]
+        out_path = Path(out_var.get())
+        args = ["-i", str(target), "-o", str(out_path)]
         if build_var.get():
             args.append("--build")
         run_in_process(router, args)
-        emit_user_bundle(Path(out_var.get()), target.stem)
-        messagebox.showinfo("Auto-Recompilation Complete", f"Processed {target.name}!\nOutput saved to:\n{out_var.get()}")
+        emit_user_bundle(out_path, target.stem)
+        passes = HEAL_CHOICES.get(heal_var.get(), 0)
+        if passes > 0:
+            status_var.set(f"Running Auto-Healer ({passes} passes) on {target.stem}...")
+            root.update_idletasks()
+            auto_heal_project(out_path, passes=passes)
+        status_var.set(f"Completed: {target.name}")
+        messagebox.showinfo("Auto-Recompilation Complete", f"Processed {target.name}!\nAuto-Heal Passes: {passes}\nOutput saved to:\n{out_path}")
+
+    def heal_existing_project():
+        proj_dir = filedialog.askdirectory(title="Select Existing Recompilation Output Folder to Auto-Heal")
+        if not proj_dir:
+            return
+        passes = max(1, HEAL_CHOICES.get(heal_var.get(), 3))
+        status_var.set(f"Auto-Healing {Path(proj_dir).name} ({passes} passes)...")
+        root.update_idletasks()
+        auto_heal_project(Path(proj_dir), passes=passes)
+        status_var.set(f"Finished Auto-Healing: {Path(proj_dir).name}")
+        messagebox.showinfo("Auto-Heal Complete", f"Finished {passes}-pass trace-feedback healing on:\n{proj_dir}")
 
     tk.Label(root, text="Quick Auto-Detect Any Game (35+ Consoles, Handhelds, Arcade & Win95/98):", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(12, 2))
     f_top = tk.Frame(root)
@@ -121,12 +146,18 @@ def launch_gui():
     tk.Button(f_top, text="Browse & Auto-Recompile", command=quick_auto_recomp, bg="#0f172a", fg="white").pack(side="right", padx=(6, 0))
 
     f_opt = tk.Frame(root)
-    f_opt.pack(fill="x", padx=16, pady=(4, 8))
+    f_opt.pack(fill="x", padx=16, pady=(6, 8))
     tk.Label(f_opt, text="Output:").pack(side="left")
-    tk.Entry(f_opt, textvariable=out_var, width=42).pack(side="left", padx=6)
+    tk.Entry(f_opt, textvariable=out_var, width=28).pack(side="left", padx=(4, 10))
     tk.Checkbutton(f_opt, text="Auto-Build CMake", variable=build_var).pack(side="left")
+    tk.Label(f_opt, text="Auto-Heal:").pack(side="left", padx=(10, 4))
+    ttk.Combobox(f_opt, textvariable=heal_var, values=list(HEAL_CHOICES.keys()), state="readonly", width=14).pack(side="left")
 
-    tk.Label(root, text="Or Open a Dedicated Console Family Studio:", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(6, 4))
+    f_heal = tk.Frame(root)
+    f_heal.pack(fill="x", padx=16, pady=(0, 6))
+    tk.Button(f_heal, text="Auto-Heal Existing Project Folder...", command=heal_existing_project, bg="#334155", fg="white").pack(side="right")
+
+    tk.Label(root, text="Or Open a Dedicated Console Family Studio:", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(4, 4))
     for label, script, color in STUDIOS:
         tk.Button(root, text=label, command=lambda s=script: run_in_process(s, []), height=2, bg=color, fg="white").pack(fill="x", padx=16, pady=3)
 
@@ -141,6 +172,7 @@ def main():
     parser.add_argument("--input", "-i", required=True)
     parser.add_argument("--out", "-o", required=True)
     parser.add_argument("--build", action="store_true")
+    parser.add_argument("--auto-heal-passes", type=int, default=0, help="Number of iterative trace-feedback auto-heal passes (0 to disable)")
     args = parser.parse_args()
 
     target = Path(args.input).resolve()
@@ -149,10 +181,8 @@ def main():
     sys.argv = [str(router), "-i", str(target), "-o", args.out] + (["--build"] if args.build else [])
     runpy.run_path(str(router), run_name="__main__")
     emit_user_bundle(Path(args.out), target.stem)
+    if args.auto_heal_passes > 0:
+        auto_heal_project(Path(args.out), passes=args.auto_heal_passes)
 
 if __name__ == "__main__":
     main()
-
-
-
-
