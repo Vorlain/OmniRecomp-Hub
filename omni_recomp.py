@@ -6,7 +6,7 @@ import tkinter as tk
 import tkinter.ttk as ttk
 import collections, hashlib, json, re, shutil, struct
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 
 def get_bundle_root() -> Path:
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
@@ -142,4 +142,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
