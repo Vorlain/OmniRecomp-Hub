@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+APP_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+cd "$APP_DIR"
+chmod +x "$APP_DIR"/*.command "$APP_DIR"/*.sh "$APP_DIR"/toolkits/*/*.command "$APP_DIR"/toolkits/*/*.sh 2>/dev/null || true
+exec python3 "$APP_DIR/omni_recomp.py" "$@"
