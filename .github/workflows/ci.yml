@@ -7,15 +7,27 @@ jobs:
   verify-all-in-one:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+
       - name: Compile-Check All 5 Bundled Suites
         run: python -m compileall -q .
+
+      - name: Verify macOS .app Bundle & Permissions (macOS Only)
+        if: runner.os == 'macOS'
+        run: |
+          chmod +x OmniRecomp.app/Contents/MacOS/OmniRecomp Setup_Mac.command Launch_OmniRecomp.command launch_omni_recomp.sh
+          test -x OmniRecomp.app/Contents/MacOS/OmniRecomp
+          test -f OmniRecomp.app/Contents/Info.plist
+          python3 -c "import pathlib; pathlib.Path('mac_test.nes').write_bytes(b'NES\x1a\x02\x01' + b'\x00'*32778)"
+          ./OmniRecomp.app/Contents/MacOS/OmniRecomp -i mac_test.nes -o build/mac_out_nes --build
+
       - name: End-to-End Cross-Suite Smoke Test
         run: |
           python -c "import pathlib; pathlib.Path('test.nes').write_bytes(b'NES\x1a\x02\x01' + b'\x00'*32778)"
