@@ -1,5 +1,32 @@
 #!/usr/bin/env bash
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 APP_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$APP_DIR"
+
+LOG_FILE="$HOME/Library/Logs/OmniRecomp.log"
+mkdir -p "$(dirname "$LOG_FILE")"
+
 chmod +x "$APP_DIR"/*.command "$APP_DIR"/*.sh "$APP_DIR"/toolkits/*/*.command "$APP_DIR"/toolkits/*/*.sh 2>/dev/null || true
-exec python3 "$APP_DIR/omni_recomp.py" "$@"
+
+# Find best Python 3 with working tkinter support
+PY_BIN=""
+for cand in /opt/homebrew/bin/python3 /usr/local/bin/python3 "$(command -v python3 2>/dev/null)"; do
+    if [ -x "$cand" ] && "$cand" -c "import tkinter" >/dev/null 2>&1; then
+        PY_BIN="$cand"
+        break
+    fi
+done
+
+if [ -z "$PY_BIN" ]; then
+    osascript -e 'display dialog "OmniRecomp requires Python 3 with Tkinter (python-tk).\n\nClick OK to automatically install it via Homebrew in Terminal." buttons {"Cancel", "OK"} default button "OK" with title "OmniRecomp macOS Setup"' >/dev/null 2>&1
+    if [ $? -eq 0 ]; then
+        open -a Terminal "$APP_DIR/Setup_Mac.command"
+    fi
+    exit 1
+fi
+
+"$PY_BIN" "$APP_DIR/omni_recomp.py" "$@" >"$LOG_FILE" 2>&1 || {
+    ERR_MSG=$(tail -n 8 "$LOG_FILE" | tr '"' "'")
+    osascript -e "display dialog \"OmniRecomp encountered a startup error:\n\n$ERR_MSG\n\nFull log: $LOG_FILE\" buttons {\"OK\"} default button \"OK\" with title \"OmniRecomp Error\"" >/dev/null 2>&1
+    exit 1
+}
