@@ -1,8 +1,15 @@
-﻿# OmniRecomp-Hub — Master Static Recompilation Launcher (35+ Platforms)
+﻿# OmniRecomp-Hub — All-in-One Cross-Platform Static Recompilation Package (Windows • Linux • macOS)
 
-One-click cross-platform launcher unifying all five static recompilation suites:
-1. **[PSRecomp-AutoToolkits](https://github.com)** — PS1, PSP, PS Vita, PS2, PS3, PS4, PS5
-2. **[XboxRecomp-AutoToolkits](https://github.com)** — Original Xbox, Xbox 360, Xbox One (Fat/S/X), Xbox Series X|S
-3. **[NintendoRecomp-AutoToolkits](https://github.com)** — NES, SNES, GB/GBC, GBA, N64, DS, 3DS, GameCube, Wii, Wii U, Switch, Switch 2
-4. **[SegaRecomp-AutoToolkits](https://github.com)** — Master System, Game Gear, Genesis, Sega CD, 32X, Saturn, Dreamcast
-5. **[Arcade-LegacyPC-AutoToolkits](https://github.com)** — Win95/98/DOS (with XInput/DualSense bridge), CPS-1/2/3, Neo Geo, NAOMI, Model 2/3, 3DO, Atari Jaguar
+Complete, self-contained package bundling **all five static recompilation suites** (35+ consoles, handhelds, arcade boards, and Win95/98/DOS) into one cross-platform repository with native **Windows**, **macOS**, and **Linux** launchers.
+
+## Cross-Platform Launchers
+* **Windows:** Double-click `Launch_OmniRecomp.bat`
+* **macOS (Finder):** Double-click `Launch_OmniRecomp.command`
+* **Linux / Terminal:** Run `chmod +x launch_omni_recomp.sh && ./launch_omni_recomp.sh`
+
+## Included Suites (`toolkits/`)
+1. **`toolkits/PSRecomp-AutoToolkits/`** — PS1, PSP, PS Vita, PS2, PS3 (`RPCN` + `re-psn`), PS4, PS5
+2. **`toolkits/XboxRecomp-AutoToolkits/`** — Original Xbox (`Insignia`), Xbox 360 (`Xenon` + `VMX128`), Xbox One (Fat/S/X), Xbox Series X|S
+3. **`toolkits/NintendoRecomp-AutoToolkits/`** — NES, SNES, GB/GBC, GBA, N64, DS, 3DS, GameCube, Wii, Wii U, Switch, Switch 2 (`Amiibo NFC` + `Pretendo`/`Wiimmfi`)
+4. **`toolkits/SegaRecomp-AutoToolkits/`** — Master System, Game Gear, Genesis, Sega CD, 32X, Saturn, Dreamcast (`Dreamcast Live` + `VMU`)
+5. **`toolkits/Arcade-LegacyPC-AutoToolkits/`** — Win95/98/DOS (`DirectDraw`/`DirectInput` + `XInput`/`DualSense` bridge), CPS-1/2/3, Neo Geo, NAOMI, Model 2/3, 3DO, Atari Jaguar

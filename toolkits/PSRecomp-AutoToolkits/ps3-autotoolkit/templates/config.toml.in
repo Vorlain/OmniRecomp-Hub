@@ -1,0 +1,16 @@
+[game]
+title = "{{TITLE_NAME}}"
+title_id = "{{TITLE_ID}}"
+platform = "PS3"
+
+[graphics]
+backend = "vulkan"
+resolution_scale = 1.0
+vsync = true
+
+[input]
+dualsense_hid = true
+dualshock4_hid = true
+dualshock3_hid = true
+xinput_fallback = true
+keyboard_mouse_fallback = true
