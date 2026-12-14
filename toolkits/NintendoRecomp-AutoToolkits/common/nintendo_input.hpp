@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 #ifdef _WIN32
@@ -79,3 +80,4 @@ public:
 
     NintendoPadState& pad(size_t idx = 0) { return pads_[idx & 3]; }
 };
+
