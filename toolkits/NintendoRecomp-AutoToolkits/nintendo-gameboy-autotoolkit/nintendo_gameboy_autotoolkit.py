@@ -27,7 +27,7 @@ def main():
     base_w, base_h = (240, 160) if is_gba else (160, 144)
 
     common_dir = ROOT.parent / "common"
-    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp"):
+    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp", "nintendo_netplay.hpp", "nintendo_save_manager.hpp", "nintendo_amiibo.hpp", "nintendo_hid_controllers.hpp", "nintendo_execution_engine.hpp"):
         if (common_dir / hdr).exists():
             shutil.copy2(common_dir / hdr, src_dir / hdr)
 
@@ -63,3 +63,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

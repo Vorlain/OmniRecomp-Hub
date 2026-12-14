@@ -8,12 +8,14 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "common"))
+import recomp_theme  # noqa: E402  (common/recomp_theme.py)
 
 TOOLKIT_MAP = {
     "PS1 (PSX)": ROOT / "psx-autotoolkit" / "psx_autotoolkit.py",
-    "PSP": ROOT / "psp" / "psp_autotoolkit.py",
+    "PSP": ROOT / "psp-autotoolkit" / "psp_autotoolkit.py",
     "PS Vita": ROOT / "psvita-autotoolkit" / "psvita_autotoolkit.py",
-    "PS2": ROOT / "ps2" / "ps2_autotoolkit.py",
+    "PS2": ROOT / "ps2-autotoolkit" / "ps2_autotoolkit.py",
     "PS3": ROOT / "ps3-autotoolkit" / "ps3_autotoolkit.py",
     "PS4": ROOT / "ps4-autotoolkit" / "ps4_autotoolkit.py",
     "PS5": ROOT / "ps5-autotoolkit" / "ps5_autotoolkit.py",
@@ -130,7 +132,14 @@ def launch_gui():
     tk.Button(f2, text="Browse", command=on_pick_out).pack(side="right", padx=(6, 0))
 
     tk.Button(root, text="Launch Auto-Recompilation Pipeline", command=on_run, height=2, bg="#1d4ed8", fg="white").pack(fill="x", padx=12, pady=12)
+    recomp_theme.apply(root, "RecompStudio", "PS1 to PS5: pick a game file or folder; the console is detected for you.")
     root.mainloop()
+
+def read_version() -> str:
+    try:
+        return (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "unknown"
 
 def main():
     if len(sys.argv) == 1:
@@ -141,6 +150,7 @@ def main():
     parser.add_argument("--out", "-o", required=True)
     parser.add_argument("--console", choices=list(TOOLKIT_MAP.keys()))
     parser.add_argument("--build", action="store_true")
+    parser.add_argument("--version", action="version", version=f"PSRecomp-AutoToolkits {read_version()}")
     args = parser.parse_args()
 
     target = Path(args.input).resolve()

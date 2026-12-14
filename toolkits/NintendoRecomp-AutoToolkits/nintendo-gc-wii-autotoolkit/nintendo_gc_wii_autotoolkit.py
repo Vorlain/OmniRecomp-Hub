@@ -35,7 +35,7 @@ def main():
         entry_va = struct.unpack(">I", raw[0xE0:0xE4])[0]
 
     common_dir = ROOT.parent / "common"
-    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp", "nintendo_netplay.hpp", "nintendo_save_manager.hpp", "nintendo_amiibo.hpp", "nintendo_hid_controllers.hpp"):
+    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp", "nintendo_netplay.hpp", "nintendo_save_manager.hpp", "nintendo_amiibo.hpp", "nintendo_hid_controllers.hpp", "nintendo_execution_engine.hpp"):
         if (common_dir / hdr).exists():
             shutil.copy2(common_dir / hdr, src_dir / hdr)
 
@@ -77,6 +77,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 

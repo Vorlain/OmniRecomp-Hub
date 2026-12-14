@@ -1,5 +1,6 @@
 ﻿#!/usr/bin/env python3
 import argparse
+from emit_user_bundle import emit_user_bundle
 import runpy
 import sys
 import tkinter as tk
@@ -103,6 +104,7 @@ def launch_gui():
         if build_var.get():
             args.append("--build")
         run_in_process(router, args)
+        emit_user_bundle(Path(out_var.get()), target.stem)
         messagebox.showinfo("Auto-Recompilation Complete", f"Processed {target.name}!\nOutput saved to:\n{out_var.get()}")
 
     tk.Label(root, text="Quick Auto-Detect Any Game (35+ Consoles, Handhelds, Arcade & Win95/98):", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(12, 2))
@@ -139,8 +141,10 @@ def main():
     print(f"[OMNIRECOMP] Auto-routed {target.name} -> {router}")
     sys.argv = [str(router), "-i", str(target), "-o", args.out] + (["--build"] if args.build else [])
     runpy.run_path(str(router), run_name="__main__")
+    emit_user_bundle(Path(args.out), target.stem)
 
 if __name__ == "__main__":
     main()
+
 
 

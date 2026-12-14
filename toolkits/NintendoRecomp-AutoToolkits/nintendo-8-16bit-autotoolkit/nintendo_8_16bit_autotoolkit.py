@@ -19,7 +19,7 @@ def lift_rom_to_cpp(rom_path: Path, proj_dir: Path, hd_mode7: bool, msu1: bool) 
     src_dir = proj_dir / "src"
     src_dir.mkdir(parents=True, exist_ok=True)
     common_dir = ROOT.parent / "common"
-    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp"):
+    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp", "nintendo_netplay.hpp", "nintendo_save_manager.hpp", "nintendo_amiibo.hpp", "nintendo_hid_controllers.hpp", "nintendo_execution_engine.hpp"):
         if (common_dir / hdr).exists():
             shutil.copy2(common_dir / hdr, src_dir / hdr)
 
@@ -70,3 +70,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

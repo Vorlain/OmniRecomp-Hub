@@ -46,7 +46,7 @@ def main():
     src, out_dir = Path(args.input).resolve(), Path(args.out).resolve()
     src_dir = out_dir / "src"
     src_dir.mkdir(parents=True, exist_ok=True)
-    for h in ("sega_core.hpp", "sega_netplay.hpp", "sega_hid_controllers.hpp", "sega_vmu_display.hpp"):
+    for h in ("sega_core.hpp", "sega_netplay.hpp", "sega_hid_controllers.hpp", "sega_vmu_display.hpp", "sega_execution_engine.hpp"):
         if (ROOT.parent / "common" / h).exists():
             shutil.copy2(ROOT.parent / "common" / h, src_dir / h)
 
@@ -73,4 +73,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 

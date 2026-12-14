@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -23,16 +24,28 @@ def main():
         shutil.rmtree(stage)
     stage.mkdir(parents=True, exist_ok=True)
 
-    # Copy build executables if present
-    build_rel = proj / "build" / "Release"
-    if build_rel.exists():
-        for exe in build_rel.glob("*.exe"):
-            shutil.copy2(exe, stage / exe.name)
-    else:
-        for exe in (proj / "build").rglob("*.exe"):
-            shutil.copy2(exe, stage / exe.name)
+    # Copy the game executable if it was built: the one recomp_manifest.json names. A
+    # plain *.exe search also finds the probe programs CMake compiles under CMakeFiles/.
+    manifest_file = proj / "recomp_manifest.json"
+    exe_name = json.loads(manifest_file.read_text(encoding="utf-8")).get("executable", "") if manifest_file.exists() else ""
+    build_dir = proj / "build"
+    built = []
+    if exe_name and build_dir.exists():
+        built = sorted((p for p in build_dir.rglob(exe_name) if "CMakeFiles" not in p.relative_to(build_dir).parts),
+                       key=lambda p: len(p.parts))
+    if built:
+        shutil.copy2(built[0], stage / exe_name)
+    elif build_dir.exists():
+        print(f"[WARN] {exe_name or 'the executable'} not found under build/; the zip holds no executable.")
 
-    for cfg in ("config.toml", "recomp_manifest.json", "run_online.bat", "run_online.sh"):
+    # The zip is the Windows x64 build, so it takes run_online.bat; run_online.sh starts a
+    # binary without .exe, which this step does not package.
+    # run_online.bat belongs to --online psnr, which adds a [network] section to config.toml.
+    # 05_scaffold_build.py writes config.toml afresh on every run, so after a run without
+    # --online the section is gone while an earlier run's launcher is still in the folder.
+    config = proj / "config.toml"
+    online = config.exists() and re.search(r"^\s*\[network\]", config.read_text(encoding="utf-8"), re.M)
+    for cfg in ("config.toml", "recomp_manifest.json") + (("run_online.bat",) if online else ()):
         if (proj / cfg).exists():
             shutil.copy2(proj / cfg, stage / cfg)
 

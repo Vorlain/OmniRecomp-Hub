@@ -254,18 +254,23 @@ def main():
         elif ext in (".BIN", ".SELF"):
             decrypt_self(src, work_elf / f"{src.stem}.elf", label="BASE")
         elif ext == ".ELF":
-            shutil.copy2(src, work_elf / src.name)
+            # The later steps read the main executable as work/elf/EBOOT.elf, whatever the input was named.
+            shutil.copy2(src, work_elf / "EBOOT.elf")
         elif ext == ".ISO":
-            extractor = find_tool(["7z.exe", "nanazipc.exe"])
+            # Windows: 7-Zip or NanaZip; Linux and macOS: p7zip or 7-Zip's own 7zz.
+            extractor = find_tool(["7z.exe", "nanazipc.exe", "7z", "7zz", "7za"])
             if not extractor:
-                print("[ERROR] Neither NanaZip (nanazipc.exe) nor 7z.exe was found.")
+                print("[ERROR] No 7-Zip found (7z.exe or nanazipc.exe on Windows; 7z, 7zz or 7za elsewhere).")
                 sys.exit(1)
             iso_stage = out / "work" / "iso_extract"
             iso_stage.mkdir(parents=True, exist_ok=True)
-            subprocess.run([
+            res = subprocess.run([
                 str(extractor), "x", str(src), f"-o{iso_stage}",
                 "PS3_GAME/PARAM.SFO", "PS3_GAME/USRDIR/EBOOT.BIN", "*.sprx", "-r", "-y"
             ], check=False)
+            if res.returncode != 0 or not (iso_stage / "PS3_GAME" / "USRDIR" / "EBOOT.BIN").exists():
+                print(f"[ERROR] Extracting PS3_GAME from {src.name} failed (exit code {res.returncode}).")
+                sys.exit(1)
             sfo_meta = process_ps3_game_dir(iso_stage / "PS3_GAME", work_elf, label="BASE")
 
     update_pkgs = collect_pkgs(args.update)

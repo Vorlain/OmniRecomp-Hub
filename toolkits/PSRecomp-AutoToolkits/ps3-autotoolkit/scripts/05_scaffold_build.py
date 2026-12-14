@@ -21,7 +21,7 @@ def _inject_common_input(proj_dir):
     common_dir = Path(__file__).resolve().parents[2] / "common"
     src_dir = Path(proj_dir) / "src"
     src_dir.mkdir(parents=True, exist_ok=True)
-    for hdr in ("recomp_input.hpp", "recomp_sony_hid.hpp", "recomp_netplay.hpp"):
+    for hdr in ("recomp_input.hpp", "recomp_sony_hid.hpp", "recomp_netplay.hpp", "recomp_execution_engine.hpp"):
         if (common_dir / hdr).exists():
             shutil.copy2(common_dir / hdr, src_dir / hdr)
 
@@ -72,11 +72,22 @@ def main():
 
     if args.build:
         build_dir = proj / "build"
-        subprocess.run(["cmake", "-S", str(proj), "-B", str(build_dir), "-G", "Ninja"], check=False)
-        subprocess.run(["cmake", "--build", str(build_dir), "--config", "Release"], check=False)
+        # Ninja is a single-configuration generator: the build type is chosen when
+        # configuring (--config only matters to multi-configuration generators).
+        steps = [
+            ["cmake", "-S", str(proj), "-B", str(build_dir), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"],
+            ["cmake", "--build", str(build_dir), "--config", "Release"],
+        ]
+        for cmd in steps:
+            res = subprocess.run(cmd)
+            if res.returncode != 0:
+                print(f"[ERROR] {' '.join(cmd[:2])} failed with exit code {res.returncode}")
+                sys.exit(res.returncode)
 
     # Generate color-coded HTML fault dashboard & run 6-second live boot probe if built
     subprocess.run([sys.executable, str(proj / "tools" / "recomp_fault_dashboard.py"), "--project", str(proj)], check=False)
 
 if __name__ == "__main__":
     main()
+
+

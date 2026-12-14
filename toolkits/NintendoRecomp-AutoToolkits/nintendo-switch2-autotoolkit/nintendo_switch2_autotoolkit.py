@@ -66,7 +66,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
 
     common_dir = ROOT.parent / "common"
-    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp", "nintendo_amiibo.hpp", "nintendo_netplay.hpp"):
+    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp", "nintendo_netplay.hpp", "nintendo_save_manager.hpp", "nintendo_amiibo.hpp", "nintendo_hid_controllers.hpp", "nintendo_execution_engine.hpp"):
         if (common_dir / hdr).exists():
             shutil.copy2(common_dir / hdr, src_dir / hdr)
 
@@ -120,3 +120,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

@@ -32,7 +32,7 @@ def main():
     top_w, top_h = (400 * args.res_scale, 240 * args.res_scale) if is_3ds else (256 * args.res_scale, 192 * args.res_scale)
 
     common_dir = ROOT.parent / "common"
-    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp", "nintendo_netplay.hpp", "nintendo_save_manager.hpp", "nintendo_amiibo.hpp", "nintendo_hid_controllers.hpp"):
+    for hdr in ("nintendo_input.hpp", "nintendo_core.hpp", "nintendo_netplay.hpp", "nintendo_save_manager.hpp", "nintendo_amiibo.hpp", "nintendo_hid_controllers.hpp", "nintendo_execution_engine.hpp"):
         if (common_dir / hdr).exists():
             shutil.copy2(common_dir / hdr, src_dir / hdr)
 
@@ -81,3 +81,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
