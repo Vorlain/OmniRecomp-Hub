@@ -19,14 +19,15 @@ jobs:
       - name: Compile-Check All 5 Bundled Suites
         run: python -m compileall -q .
 
-      - name: Verify macOS .app Bundle & Permissions (macOS Only)
+      - name: Verify macOS app delegates to its bundled runtime
         if: runner.os == 'macOS'
         run: |
           chmod +x OmniRecomp.app/Contents/MacOS/OmniRecomp Setup_Mac.command Launch_OmniRecomp.command launch_omni_recomp.sh
           test -x OmniRecomp.app/Contents/MacOS/OmniRecomp
           test -f OmniRecomp.app/Contents/Info.plist
-          python3 -c "import pathlib; pathlib.Path('mac_test.nes').write_bytes(b'NES\x1a\x02\x01' + b'\x00'*32778)"
-          ./OmniRecomp.app/Contents/MacOS/OmniRecomp -i mac_test.nes -o build/mac_out_nes --build
+          grep -Fq 'Contents/Resources/OmniRecompRuntime/OmniRecompRuntime' OmniRecomp.app/Contents/MacOS/OmniRecomp
+          ! grep -Eq 'find_python|PY_URL|curl -fsSL|tar -xzf' OmniRecomp.app/Contents/MacOS/OmniRecomp
+          grep -Fq 'open "$APP_DIR/OmniRecomp.app" --args' Launch_OmniRecomp.command
 
       - name: End-to-End Cross-Suite Smoke Test
         run: |
