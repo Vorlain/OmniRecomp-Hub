@@ -78,7 +78,7 @@ jobs:
           # These runs use a restricted PATH: no Homebrew or separately-installed Python.
           PATH="/usr/bin:/bin:/usr/sbin:/sbin" "$APP/Contents/MacOS/OmniRecomp" --tk-smoke-test
 
-          "$PYTHON" -c "from pathlib import Path; Path('$RUNNER_TEMP/smoke.nes').write_bytes(b'NES\\x1a\\x02\\x01' + b'\\x00'*32778)"
+          "$PYTHON" -c "from pathlib import Path; Path('$RUNNER_TEMP/smoke.nes').write_bytes(b'NES\x1a\x02\x01' + b'\x00'*32778)"
           PATH="/usr/bin:/bin:/usr/sbin:/sbin" "$APP/Contents/MacOS/OmniRecomp" -i "$RUNNER_TEMP/smoke.nes" -o "$RUNNER_TEMP/smoke-output"
           test -f "$RUNNER_TEMP/smoke-output/HOW_TO_PLAY.txt"
 
