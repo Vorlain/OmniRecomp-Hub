@@ -9,13 +9,27 @@ from emit_user_bundle import emit_user_bundle
 from auto_heal_recomp import auto_heal_project
 
 def get_bundle_root() -> Path:
-    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-        meipass = Path(sys._MEIPASS)
-        if (meipass / "toolkits").exists():
-            return meipass
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
-    return Path(__file__).resolve().parent
+    if not getattr(sys, "frozen", False):
+        return Path(__file__).resolve().parent
+
+    executable_dir = Path(sys.executable).resolve().parent
+    candidates = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(meipass))
+    candidates.extend((
+        executable_dir,
+        executable_dir / "_internal",
+        executable_dir.parent / "Resources",
+        executable_dir.parent / "Resources" / "OmniRecompRuntime" / "_internal",
+    ))
+
+    for candidate in candidates:
+        if (candidate / "toolkits").is_dir():
+            return candidate
+
+    # Preserve a useful path for diagnostics if a packaged build is incomplete.
+    return candidates[0] if candidates else executable_dir
 
 ROOT = get_bundle_root()
 TK = ROOT / "toolkits"
@@ -165,6 +179,16 @@ def launch_gui():
     root.mainloop()
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--tk-smoke-test":
+        # Used by the macOS packaging workflow to prove Tcl/Tk is inside the app.
+        smoke_root = tk.Tk()
+        smoke_root.withdraw()
+        try:
+            smoke_root.update_idletasks()
+        finally:
+            smoke_root.destroy()
+        return
+
     if len(sys.argv) == 1:
         launch_gui()
         return
