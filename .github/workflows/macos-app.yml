@@ -1,0 +1,112 @@
+name: Build Self-Contained macOS App
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos-app:
+    name: Build ${{ matrix.arch }} app (Python + Tcl/Tk bundled)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install universal CPython with its built-in Tcl/Tk
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHON_VERSION="3.14.11"
+          PKG="$RUNNER_TEMP/python-${PYTHON_VERSION}-macos11.pkg"
+          PKG_URL="https://www.python.org/ftp/python/${PYTHON_VERSION}/python-${PYTHON_VERSION}-macos11.pkg"
+          PKG_SHA256="ce89b7aaf6567e80fb08ff2e99626c5779ebf40cba81bcae477060a4b7eefbf9"
+
+          curl --fail --location --retry 3 "$PKG_URL" --output "$PKG"
+          echo "$PKG_SHA256  $PKG" | shasum --check --algorithm 256
+          sudo installer -pkg "$PKG" -target /
+
+          PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"
+          "$PYTHON" -c "import platform, tkinter, tkinter.ttk; print('Python:', platform.python_version()); print('Build architecture:', platform.machine()); print('Tcl/Tk:', tkinter.Tcl().eval('info patchlevel'))"
+          test "$(uname -m)" = "${{ matrix.arch }}"
+
+      - name: Install pinned PyInstaller
+        shell: bash
+        run: |
+          PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"
+          "$PYTHON" -m pip install --disable-pip-version-check "pyinstaller==6.22.3"
+
+      - name: Build bundled Python/Tcl/Tk runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"
+          "$PYTHON" -m PyInstaller --noconfirm --clean OmniRecompLauncher.spec
+          test -x dist/OmniRecompRuntime/OmniRecompRuntime
+          test -d dist/OmniRecompRuntime/_internal
+
+      - name: Assemble and test the self-contained .app
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/OmniRecomp-package"
+          APP="$STAGE/OmniRecomp.app"
+          RUNTIME="$APP/Contents/Resources/OmniRecompRuntime"
+          mkdir -p "$STAGE"
+          ditto OmniRecomp.app "$APP"
+          mkdir -p "$APP/Contents/Resources"
+          ditto dist/OmniRecompRuntime "$RUNTIME"
+          chmod +x "$APP/Contents/MacOS/OmniRecomp"
+
+          # Ensure the app architecture matches the runner used to build it.
+          lipo -verify_arch "${{ matrix.arch }}" "$RUNTIME/OmniRecompRuntime"
+
+          # These runs use a restricted PATH: no Homebrew or separately-installed Python.
+          PATH="/usr/bin:/bin:/usr/sbin:/sbin" "$APP/Contents/MacOS/OmniRecomp" --tk-smoke-test
+
+          "$PYTHON" -c "from pathlib import Path; Path('$RUNNER_TEMP/smoke.nes').write_bytes(b'NES\\x1a\\x02\\x01' + b'\\x00'*32778)"
+          PATH="/usr/bin:/bin:/usr/sbin:/sbin" "$APP/Contents/MacOS/OmniRecomp" -i "$RUNNER_TEMP/smoke.nes" -o "$RUNNER_TEMP/smoke-output"
+          test -f "$RUNNER_TEMP/smoke-output/HOW_TO_PLAY.txt"
+
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/OmniRecomp-macos-${{ matrix.arch }}.zip"
+
+      - name: Upload ready-to-run macOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: OmniRecomp-macos-${{ matrix.arch }}
+          path: ${{ runner.temp }}/OmniRecomp-macos-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-release-assets:
+    name: Attach macOS apps to tagged release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build-macos-app
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download both architecture builds
+        uses: actions/download-artifact@v4
+        with:
+          pattern: OmniRecomp-macos-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish macOS app archives
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*.zip
+          fail_on_unmatched_files: true
