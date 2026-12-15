@@ -1,6 +1,7 @@
 ﻿name: OmniRecomp All-in-One Cross-Platform CI
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -9,7 +10,7 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -18,6 +19,9 @@ jobs:
 
       - name: Compile-Check All 5 Bundled Suites
         run: python -m compileall -q .
+
+      - name: Audit bundled toolkit dependencies
+        run: python packaging/audit_toolkit_imports.py
 
       - name: Verify macOS app delegates to its bundled runtime
         if: runner.os == 'macOS'
@@ -28,6 +32,10 @@ jobs:
           grep -Fq 'Contents/Resources/OmniRecompRuntime/OmniRecompRuntime' OmniRecomp.app/Contents/MacOS/OmniRecomp
           ! grep -Eq 'find_python|PY_URL|curl -fsSL|tar -xzf' OmniRecomp.app/Contents/MacOS/OmniRecomp
           grep -Fq 'open "$APP_DIR/OmniRecomp.app" --args' Launch_OmniRecomp.command
+
+      - name: Verify generated game build scripts and platform matrix
+        run: |
+          python -c "import tempfile; from pathlib import Path; from emit_user_bundle import emit_user_bundle; d=tempfile.TemporaryDirectory(); p=Path(d.name); emit_user_bundle(p, 'CI Smoke'); w=(p/'.github/workflows/build-recompiled-game.yml').read_text(encoding='utf-8'); assert all(t in w for t in ('windows-x64','macos-arm64','macos-x86_64','linux-x64')); assert (p/'Build_And_Run.bat').is_file(); assert (p/'build_and_run.sh').is_file(); assert 'CMake 3.24' in (p/'HOW_TO_PLAY.txt').read_text(encoding='utf-8'); d.cleanup()"
 
       - name: End-to-End Cross-Suite Smoke Test
         run: |

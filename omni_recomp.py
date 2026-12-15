@@ -7,6 +7,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 from emit_user_bundle import emit_user_bundle
 from auto_heal_recomp import auto_heal_project
+from build_environment import check_build_environment
 
 def get_bundle_root() -> Path:
     if not getattr(sys, "frozen", False):
@@ -99,6 +100,11 @@ def launch_gui():
     status_var = tk.StringVar(value=f"Ready ({len(STUDIOS)} Suites Bundled)")
 
     def run_in_process(script: Path, extra_args: list[str]):
+        if "--build" in extra_args:
+            build_error = check_build_environment()
+            if build_error:
+                messagebox.showerror("Build Tools Required", build_error)
+                return
         if not script.exists():
             messagebox.showerror("Missing Studio Script", f"Could not locate:\n{script}")
             return
@@ -187,6 +193,22 @@ def main():
             smoke_root.update_idletasks()
         finally:
             smoke_root.destroy()
+        return
+
+    if len(sys.argv) > 1 and sys.argv[1] == "--runtime-dependency-smoke-test":
+        from Crypto.Cipher import AES
+        from Crypto.Util import Counter
+        import capstone
+        import construct
+        import tabulate
+        import tqdm
+
+        AES.new(bytes(16), AES.MODE_ECB).encrypt(bytes(16))
+        Counter.new(128)
+        capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+        construct.Struct("magic" / construct.Const(b"OMNI")).build({})
+        tabulate.tabulate([["runtime", "ok"]])
+        list(tqdm.tqdm([1], disable=True))
         return
 
     if len(sys.argv) == 1:
