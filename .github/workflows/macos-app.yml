@@ -17,11 +17,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: macos-26
             arch: arm64
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             arch: x86_64
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
 
@@ -40,7 +41,18 @@ jobs:
 
           PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"
           "$PYTHON" -c "import platform, tkinter, tkinter.ttk; print('Python:', platform.python_version()); print('Build architecture:', platform.machine()); print('Tcl/Tk:', tkinter.Tcl().eval('info patchlevel'))"
+          "$PYTHON" packaging/audit_toolkit_imports.py
           test "$(uname -m)" = "${{ matrix.arch }}"
+
+      - name: Install toolkit runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"
+          "$PYTHON" -m pip install --disable-pip-version-check -r packaging/runtime-requirements.txt
+          while IFS= read -r requirements_file; do
+            "$PYTHON" -m pip install --disable-pip-version-check -r "$requirements_file"
+          done < <(find toolkits -type f -name 'requirements*.txt' -print | sort)
 
       - name: Install pinned PyInstaller
         shell: bash
@@ -61,28 +73,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          STAGE="$RUNNER_TEMP/OmniRecomp-package"
+          STAGE="$RUNNER_TEMP/OmniRecomp"
           APP="$STAGE/OmniRecomp.app"
           RUNTIME="$APP/Contents/Resources/OmniRecompRuntime"
           mkdir -p "$STAGE"
           ditto OmniRecomp.app "$APP"
+          cp Setup_Mac.command "$STAGE/Setup_Mac.command"
           mkdir -p "$APP/Contents/Resources"
           ditto dist/OmniRecompRuntime "$RUNTIME"
-          chmod +x "$APP/Contents/MacOS/OmniRecomp"
+          chmod +x "$APP/Contents/MacOS/OmniRecomp" "$STAGE/Setup_Mac.command"
 
           PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"
 
           # Ensure the app architecture matches the runner used to build it.
-          lipo -verify_arch "${{ matrix.arch }}" "$RUNTIME/OmniRecompRuntime"
+          lipo "$RUNTIME/OmniRecompRuntime" -verify_arch "${{ matrix.arch }}"
 
           # These runs use a restricted PATH: no Homebrew or separately-installed Python.
           PATH="/usr/bin:/bin:/usr/sbin:/sbin" "$APP/Contents/MacOS/OmniRecomp" --tk-smoke-test
+          PATH="/usr/bin:/bin:/usr/sbin:/sbin" "$APP/Contents/MacOS/OmniRecomp" --runtime-dependency-smoke-test
 
           "$PYTHON" -c "from pathlib import Path; Path('$RUNNER_TEMP/smoke.nes').write_bytes(b'NES\x1a\x02\x01' + b'\x00'*32778)"
           PATH="/usr/bin:/bin:/usr/sbin:/sbin" "$APP/Contents/MacOS/OmniRecomp" -i "$RUNNER_TEMP/smoke.nes" -o "$RUNNER_TEMP/smoke-output"
           test -f "$RUNNER_TEMP/smoke-output/HOW_TO_PLAY.txt"
 
-          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/OmniRecomp-macos-${{ matrix.arch }}.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$STAGE" "$RUNNER_TEMP/OmniRecomp-macos-${{ matrix.arch }}.zip"
 
       - name: Upload ready-to-run macOS app
         uses: actions/upload-artifact@v4
