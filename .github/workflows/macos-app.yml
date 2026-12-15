@@ -70,6 +70,8 @@ jobs:
           ditto dist/OmniRecompRuntime "$RUNTIME"
           chmod +x "$APP/Contents/MacOS/OmniRecomp"
 
+          PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"
+
           # Ensure the app architecture matches the runner used to build it.
           lipo -verify_arch "${{ matrix.arch }}" "$RUNTIME/OmniRecompRuntime"
 
