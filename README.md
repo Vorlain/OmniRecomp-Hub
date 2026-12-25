@@ -41,3 +41,6 @@ Generated `HOW_TO_PLAY.txt` and build scripts explain/check these prerequisites 
 Each toolkit currently generates a CMake/C++ project. Building locally produces a native executable for the operating system and compiler on that machine; it does not create all operating-system binaries from one local build. Generated projects now also include `.github/workflows/build-recompiled-game.yml`. Push a generated project to a GitHub repository to build separate native artifacts for Windows x64, macOS Apple Silicon, macOS Intel, and Linux x64. A platform artifact is produced only when that generated project's code and libraries support the platform.
 
 CMake 3.24+ and a native C++20 compiler are separate requirements for local game builds. The OmniRecomp launcher bundles Python and the toolkit's Python dependencies, not system compilers or CMake.
+
+## Support
+[![PayPal](https://shields.io)](https://paypal.me/DurstTerr)
